@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>York AI - 全語言程式與 HTML 專家</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter & JetBrains Mono Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Three.js & Loaders for 3D Preview -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        code, pre, .font-mono {
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        /* Subtle custom scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @keyframes spin-fast { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .animate-spin-fast { animation: spin-fast 0.8s linear infinite; }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col bg-slate-50 text-slate-900">
+
+    <!-- Top Toolbar (Glassmorphism Header) -->
+    <header class="h-14 shrink-0 bg-white/80 backdrop-blur-md border-b border-slate-200 px-3 sm:px-5 flex items-center justify-between gap-2 z-30">
+        <div class="flex items-center gap-2.5">
+            <button id="toggle-sidebar-btn" type="button" title="切換側欄" class="p-2 rounded-xl text-slate-600 hover:text-indigo-600 hover:bg-slate-100 transition-all">
+                <i data-lucide="panel-left" class="w-4 h-4"></i>
+            </button>
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                </div>
+                <div class="leading-tight">
+                    <h1 class="text-sm font-bold tracking-tight text-slate-900">York AI</h1>
+                    <p class="text-[10px] text-slate-500 hidden sm:block">全語言程式與 HTML 專家</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Cloud Sync Badge -->
+            <span id="sync-status-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                <span id="sync-status-text">本機儲存</span>
+            </span>
+
+            <!-- Google Services Hub Button -->
+            <button id="google-services-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-sm transition-all active:scale-95">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span class="hidden md:inline">Google 服務</span>
+            </button>
+
+            <!-- Toggle Preview Window Button -->
+            <button id="reopen-preview-btn" type="button" title="開啟預覽視窗" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 shadow-sm transition-all active:scale-95">
+                <i data-lucide="panel-right" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">開啟預覽</span>
+            </button>
+
+            <!-- Auth Area -->
+            <button id="google-login-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 border border-slate-200 shadow-sm transition-all active:scale-95">
+                <i data-lucide="log-in" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span class="hidden sm:inline">Google 登入</span>
+            </button>
+
+            <div id="user-profile-box" class="hidden flex items-center gap-2 bg-slate-100/90 border border-slate-200 rounded-xl pl-1 pr-2 py-1">
+                <img id="user-avatar" src="https://placehold.co/32x32/e0e7ff/4f46e5?text=U" alt="頭像" class="w-6 h-6 rounded-lg object-cover border border-white">
+                <div class="hidden md:flex flex-col leading-none">
+                    <span id="user-name" class="text-[11px] font-semibold text-slate-800 max-w-[96px] truncate">使用者</span>
+                    <span id="user-email" class="text-[9px] text-slate-500 max-w-[96px] truncate">已同步雲端</span>
+                </div>
+                <button id="google-logout-btn" type="button" title="登出" class="p-1 rounded-lg hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-all">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <button id="header-new-chat-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white shadow-sm transition-all active:scale-95">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>新對話</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- Left Sidebar (Collapsible: 對話紀錄 / 學習記憶庫) -->
+        <aside id="sidebar" class="w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col transition-all duration-200 z-20 absolute sm:static inset-y-0 left-0 shadow-lg sm:shadow-none">
+            <!-- Sidebar Tabs -->
+            <div class="p-2 border-b border-slate-200 grid grid-cols-2 gap-1 bg-slate-50/70">
+                <button id="tab-btn-history" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white text-indigo-600 shadow-sm border border-slate-200 transition-all">對話紀錄</button>
+                <button id="tab-btn-memory" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition-all">學習記憶庫</button>
+            </div>
+
+            <!-- History Pane -->
+            <div id="sidebar-pane-history" class="flex-1 flex flex-col overflow-hidden">
+                <div class="p-2.5">
+                    <button id="sidebar-new-chat-btn" type="button" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 transition-all">
+                        <i data-lucide="message-square-plus" class="w-3.5 h-3.5"></i>
+                        <span>建立新對話</span>
+                    </button>
+                </div>
+                <div id="history-list" class="flex-1 overflow-y-auto px-2 pb-3 space-y-1"></div>
+            </div>
+
+            <!-- Memory Pane -->
+            <div id="sidebar-pane-memory" class="hidden flex-1 flex flex-col overflow-hidden">
+                <div class="p-2.5 border-b border-slate-100 space-y-2">
+                    <p class="text-[11px] text-slate-500 leading-relaxed">輸入偏好或技術習慣（亦可於對話輸入「<span class="font-semibold text-indigo-600">記住：...</span>」），York AI 會自動記住。</p>
+                    <div class="flex gap-1.5">
+                        <input id="memory-input" type="text" placeholder="新增記憶條目..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-lg px-2.5 py-1.5 text-xs outline-none">
+                        <button id="add-memory-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shrink-0">新增</button>
+                    </div>
+                </div>
+                <div id="memory-list" class="flex-1 overflow-y-auto px-2 py-2 space-y-1.5"></div>
+            </div>
+        </aside>
+
+        <!-- Center & Right Split Container -->
+        <div class="flex-1 flex flex-col lg:flex-row overflow-hidden min-w-0">
+
+            <!-- Main Chat Panel -->
+            <section id="chat-drop-zone" class="w-full flex flex-col bg-slate-50 border-b lg:border-b-0 lg:border-r border-slate-200 relative flex-1 min-h-0 min-w-0 transition-all duration-200">
+                <!-- Drag & Drop Overlay -->
+                <div id="drop-overlay" class="hidden absolute inset-2 z-30 rounded-2xl border-2 border-dashed border-indigo-500 bg-indigo-50/90 backdrop-blur-sm flex flex-col items-center justify-center gap-2 pointer-events-none">
+                    <i data-lucide="upload-cloud" class="w-10 h-10 text-indigo-600"></i>
+                    <p class="text-sm font-semibold text-indigo-800">放開即可附加圖片、程式碼或 3D 模型</p>
+                    <p class="text-xs text-indigo-600">支援 .png, .jpg, .txt, .py, .js, .obj, .stl, .glb, .gltf</p>
+                </div>
+
+                <!-- Messages Container -->
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4"></div>
+
+                <!-- Quick Prompt Chips -->
+                <div class="px-3 pt-2 pb-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-slate-200/70 bg-white/80">
+                    <button type="button" data-prompt="幫我寫一個簡潔現代的登入表單 HTML 頁面" class="quick-chip shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition-all">登入表單 HTML</button>
+                    <button type="button" data-prompt="用 Python 寫一個計算費氏數列並輸出前 10 項的程式" class="quick-chip shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition-all">Python 費氏數列</button>
+                    <button type="button" data-prompt="幫我畫一個可愛的火箭 SVG 圖示" class="quick-chip shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition-all">SVG 向量圖</button>
+                    <button type="button" data-prompt="用 SQL 寫出查詢各部門平均薪資的範例" class="quick-chip shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition-all">SQL 查詢範例</button>
+                </div>
+
+                <!-- Chat Input Area -->
+                <div class="p-3 bg-white border-t border-slate-100 space-y-2 shrink-0">
+                    <!-- Pending Attachments -->
+                    <div id="pending-attachments" class="hidden flex flex-wrap gap-1.5"></div>
+
+                    <!-- Toggles Row -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div class="flex items-center gap-3">
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-600 select-none">
+                                <input id="force-code-toggle" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span>強制生成程式碼</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-600 select-none">
+                                <input id="search-grounding-toggle" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span class="inline-flex items-center gap-1"><i data-lucide="globe" class="w-3 h-3 text-indigo-500"></i>Google 搜尋</span>
+                            </label>
+                        </div>
+                        <span class="text-[10px] text-slate-400 hidden sm:inline">Enter 發送 · Shift+Enter 換行</span>
+                    </div>
+
+                    <!-- Textarea & Action Buttons -->
+                    <div class="flex items-end gap-2">
+                        <input id="file-upload-input" type="file" multiple class="hidden" accept="image/*,.txt,.md,.json,.csv,.html,.htm,.css,.js,.ts,.py,.cpp,.c,.h,.java,.go,.rs,.sql,.cs,.sh,.xml,.svg,.obj,.stl,.glb,.gltf">
+                        <button id="upload-btn" type="button" title="上傳檔案或 3D 模型" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-600 border border-slate-200 transition-all shrink-0">
+                            <i data-lucide="paperclip" class="w-4 h-4"></i>
+                        </button>
+                        <textarea id="chat-input" rows="2" placeholder="問 York AI 任何問題，或請他撰寫 HTML / Python / C++ / SQL..." class="flex-1 resize-none bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-900 placeholder-slate-400 outline-none leading-snug"></textarea>
+                        <button id="send-btn" type="button" class="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 disabled:cursor-not-allowed text-white text-sm font-medium shadow-sm transition-all active:scale-95 shrink-0">
+                            <i id="send-btn-icon" data-lucide="send" class="w-4 h-4"></i>
+                            <span id="send-btn-text" class="hidden sm:inline">發送</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Workspace Panel (Hidden by default; opens on code generation or manual toggle) -->
+            <section id="right-workspace-panel" class="hidden w-full lg:w-[54%] xl:w-[56%] flex-col bg-slate-100/70 h-1/2 lg:h-full min-h-0 min-w-0 shrink-0">
+                <!-- Right Panel Header & Tabs -->
+                <div class="h-11 shrink-0 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1">
+                        <button id="right-tab-preview" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/70 transition-all">即時預覽</button>
+                        <button id="right-tab-code" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition-all">程式碼</button>
+                        <button id="right-tab-3d" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition-all">3D 檢視</button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <!-- RWD Width Toggle (only visible for HTML preview) -->
+                        <div id="rwd-controls" class="hidden sm:flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                            <button id="rwd-desktop-btn" type="button" title="電腦寬度" class="px-2 py-0.5 rounded-md text-[11px] bg-white text-indigo-600 shadow-sm"><i data-lucide="monitor" class="w-3.5 h-3.5"></i></button>
+                            <button id="rwd-mobile-btn" type="button" title="手機寬度 (390px)" class="px-2 py-0.5 rounded-md text-[11px] text-slate-500 hover:text-slate-800"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                        <span id="current-lang-badge" class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-mono font-semibold text-slate-600">HTML</span>
+                        <button id="copy-code-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-all">
+                            <i data-lucide="copy" class="w-3 h-3"></i>
+                            <span class="hidden sm:inline">複製</span>
+                        </button>
+                        <button id="download-code-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-all">
+                            <i data-lucide="download" class="w-3 h-3"></i>
+                            <span id="download-btn-label" class="hidden md:inline">下載 index.html</span>
+                        </button>
+                        <button id="close-preview-btn" type="button" title="關閉預覽視窗" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/80 transition-all">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            <span class="hidden xl:inline">關閉</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Panel Content Area -->
+                <div class="flex-1 overflow-hidden relative">
+                    <!-- Pane 1: Universal Preview -->
+                    <div id="pane-preview" class="w-full h-full bg-slate-200/60 flex items-start justify-center overflow-auto p-0 sm:p-2">
+                        <!-- HTML Iframe -->
+                        <iframe id="preview-frame" sandbox="allow-scripts allow-forms allow-modals" class="w-full h-full border border-slate-200 sm:rounded-xl bg-white shadow-sm transition-all duration-300"></iframe>
+
+                        <!-- SVG Preview -->
+                        <div id="svg-preview-box" class="hidden w-full h-full bg-white border border-slate-200 sm:rounded-xl shadow-sm p-6 flex items-center justify-center overflow-auto"></div>
+
+                        <!-- Markdown Preview -->
+                        <div id="markdown-preview-box" class="hidden w-full h-full bg-white border border-slate-200 sm:rounded-xl shadow-sm p-6 sm:p-8 overflow-y-auto text-slate-800 space-y-3"></div>
+
+                        <!-- Universal Terminal Preview -->
+                        <div id="terminal-preview-box" class="hidden w-full h-full bg-slate-900 border border-slate-800 sm:rounded-xl shadow-lg flex flex-col overflow-hidden text-slate-100">
+                            <div class="px-4 py-2.5 bg-slate-950/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                                <div class="flex items-center gap-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                    </div>
+                                    <span class="text-xs font-mono text-slate-400 ml-1">York 終端機預覽</span>
+                                    <span id="terminal-lang-tag" class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-mono font-semibold">TEXT</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button id="clear-terminal-btn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-all">清除</button>
+                                    <button id="run-preview-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-medium bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white transition-all active:scale-95">
+                                        <i id="run-btn-icon" data-lucide="play" class="w-3 h-3"></i>
+                                        <span id="run-btn-text">執行預覽</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center gap-2 shrink-0">
+                                <span class="text-xs font-mono text-slate-500 select-none">stdin &gt;</span>
+                                <input id="terminal-stdin" type="text" placeholder="選填：輸入標準輸入資料..." class="flex-1 bg-transparent text-xs font-mono text-slate-200 placeholder-slate-600 outline-none">
+                            </div>
+                            <pre id="terminal-output" class="flex-1 p-4 font-mono text-xs sm:text-sm leading-relaxed text-emerald-300 overflow-auto whitespace-pre-wrap break-words">點擊右上角「執行預覽」即可檢視此語言的模擬執行輸出結果。</pre>
+                        </div>
+                    </div>
+
+                    <!-- Pane 2: Raw Code Viewer -->
+                    <div id="pane-code" class="hidden w-full h-full bg-slate-900 overflow-auto p-4">
+                        <pre id="code-display" class="font-mono text-xs sm:text-sm leading-relaxed text-slate-100 whitespace-pre-wrap break-words"></pre>
+                    </div>
+
+                    <!-- Pane 3: Three.js 3D Model Viewer -->
+                    <div id="pane-3d" class="hidden w-full h-full bg-slate-100 flex flex-col overflow-hidden">
+                        <div class="px-3 py-2 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                            <span id="three-info-stats" class="text-[11px] text-slate-600 truncate">尚未載入 3D 模型（支援 .obj, .stl, .glb, .gltf）</span>
+                            <button id="three-reset-btn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-all shrink-0">重設視角</button>
+                        </div>
+                        <div id="three-container" class="flex-1 w-full h-full min-h-[240px] relative"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Google Services & API Key Modal -->
+    <div id="google-services-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-600"></i>
+                    <h2 class="text-sm font-bold text-slate-900">Google 服務與 API 設定</h2>
+                </div>
+                <button id="close-services-modal-btn" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="space-y-1.5">
+                    <label for="gemini-api-key-input" class="block text-xs font-medium text-slate-700">Gemini API Key（選填，存於本機瀏覽器）</label>
+                    <input id="gemini-api-key-input" type="password" placeholder="AIza..." class="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3 py-2 text-xs font-mono outline-none">
+                    <p class="text-[11px] text-slate-500">若於本機直接開啟 HTML，填入 API Key 即可使用真實 Gemini 對話與 Google 搜尋聯網。</p>
+                </div>
+                <div class="space-y-2">
+                    <p class="text-xs font-medium text-slate-700">快速連結 Google 服務</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                        <a href="https://drive.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 transition-all">Google 雲端硬碟</a>
+                        <a href="https://calendar.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 transition-all">Google 日曆</a>
+                        <a href="https://mail.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 transition-all">Gmail</a>
+                        <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 transition-all">YouTube</a>
+                        <a href="https://maps.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 transition-all">Google 地圖</a>
+                        <a href="https://docs.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 transition-all">Google 文件</a>
+                    </div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button id="save-api-key-btn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shadow-sm transition-all">儲存設定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 text-white text-xs font-medium shadow-xl border border-slate-700 transition-all">
+        <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-message">訊息</span>
+    </div>
+
+    <!-- Main Application Script -->
+    <script>
+        (function () {
+            'use strict';
+
+            const el = (id) => document.getElementById(id);
+
+            const STORAGE_CONV_KEY = 'york_ai_conversations_v2';
+            const STORAGE_MEM_KEY = 'york_ai_memories_v2';
+            const STORAGE_API_KEY = 'york_ai_gemini_api_key';
+            const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+            const MODEL_3D_EXTS = ['obj', 'stl', 'glb', 'gltf'];
+
+            const LANG_EXT_MAP = {
+                html: 'index.html', htm: 'index.html', css: 'style.css',
+                js: 'script.js', javascript: 'script.js', mjs: 'script.mjs',
+                ts: 'index.ts', typescript: 'index.ts', py: 'main.py', python: 'main.py',
+                cpp: 'main.cpp', c: 'main.c', h: 'header.h', cs: 'Program.cs',
+                java: 'Main.java', go: 'main.go', rs: 'main.rs', rust: 'main.rs',
+                sql: 'query.sql', sh: 'script.sh', bash: 'script.sh',
+                json: 'data.json', xml: 'data.xml', svg: 'graphic.svg',
+                md: 'README.md', markdown: 'README.md', text: 'output.txt'
+            };
+
+            const DEFAULT_HTML = `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.tailwindcss.com"><\/script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 flex items-center justify-center p-6 font-sans">
+  <div class="max-w-md w-full bg-white/90 backdrop-blur border border-slate-200 rounded-3xl p-8 shadow-xl text-center space-y-4">
+    <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-2xl shadow-md">✨</div>
+    <h1 class="text-2xl font-bold text-slate-900">歡迎使用 York AI</h1>
+    <p class="text-sm text-slate-600 leading-relaxed">在左側輸入需求，即可生成 HTML、Python、C++、SQL 等所有程式語言，並於右側即時預覽或模擬執行。</p>
+  </div>
+</body>
+</html>`;
+
+            const WELCOME_MESSAGE = {
+                role: 'model',
+                text: '你好！我是 **York AI**，你的全語言程式與 HTML 開發助手。\n\n你可以：\n- 直接聊天討論架構，或要求我寫任何程式語言\n- 輸入「**記住：你的偏好**」讓我持續學習\n- 開啟 **Google 搜尋** 取得最新網路資訊\n- 拖放或上傳圖片、程式碼與 `.obj / .stl / .glb / .gltf` 3D 模型',
+                codeBlocks: [],
+                sources: [],
+                timestamp: Date.now()
+            };
+
+            // DOM references
+            const sidebar = el('sidebar');
+            const toggleSidebarBtn = el('toggle-sidebar-btn');
+            const tabBtnHistory = el('tab-btn-history');
+            const tabBtnMemory = el('tab-btn-memory');
+            const sidebarPaneHistory = el('sidebar-pane-history');
+            const sidebarPaneMemory = el('sidebar-pane-memory');
+            const historyList = el('history-list');
+            const memoryInput = el('memory-input');
+            const addMemoryBtn = el('add-memory-btn');
+            const memoryList = el('memory-list');
+            const headerNewChatBtn = el('header-new-chat-btn');
+            const sidebarNewChatBtn = el('sidebar-new-chat-btn');
+
+            const chatDropZone = el('chat-drop-zone');
+            const dropOverlay = el('drop-overlay');
+            const chatMessages = el('chat-messages');
+            const pendingAttachmentsEl = el('pending-attachments');
+            const forceCodeToggle = el('force-code-toggle');
+            const searchGroundingToggle = el('search-grounding-toggle');
+            const fileUploadInput = el('file-upload-input');
+            const uploadBtn = el('upload-btn');
+            const chatInput = el('chat-input');
+            const sendBtn = el('send-btn');
+            const sendBtnIcon = el('send-btn-icon');
+            const sendBtnText = el('send-btn-text');
+
+            const rightTabPreview = el('right-tab-preview');
+            const rightTabCode = el('right-tab-code');
+            const rightTab3d = el('right-tab-3d');
+            const rightWorkspacePanel = el('right-workspace-panel');
+            const closePreviewBtn = el('close-preview-btn');
+            const reopenPreviewBtn = el('reopen-preview-btn');
+            const googleServicesBtn = el('google-services-btn');
+            const googleServicesModal = el('google-services-modal');
+            const closeServicesModalBtn = el('close-services-modal-btn');
+            const geminiApiKeyInput = el('gemini-api-key-input');
+            const saveApiKeyBtn = el('save-api-key-btn');
+            const rwdControls = el('rwd-controls');
+            const rwdDesktopBtn = el('rwd-desktop-btn');
+            const rwdMobileBtn = el('rwd-mobile-btn');
+            const currentLangBadge = el('current-lang-badge');
+            const copyCodeBtn = el('copy-code-btn');
+            const downloadCodeBtn = el('download-code-btn');
+            const downloadBtnLabel = el('download-btn-label');
+
+            const panePreview = el('pane-preview');
+            const paneCode = el('pane-code');
+            const pane3d = el('pane-3d');
+            const previewFrame = el('preview-frame');
+            const svgPreviewBox = el('svg-preview-box');
+            const markdownPreviewBox = el('markdown-preview-box');
+            const terminalPreviewBox = el('terminal-preview-box');
+            const terminalLangTag = el('terminal-lang-tag');
+            const terminalStdin = el('terminal-stdin');
+            const terminalOutput = el('terminal-output');
+            const runPreviewBtn = el('run-preview-btn');
+            const runBtnIcon = el('run-btn-icon');
+            const runBtnText = el('run-btn-text');
+            const clearTerminalBtn = el('clear-terminal-btn');
+            const codeDisplay = el('code-display');
+
+            const threeContainer = el('three-container');
+            const threeInfoStats = el('three-info-stats');
+            const threeResetBtn = el('three-reset-btn');
+
+            const syncStatusBadge = el('sync-status-badge');
+            const syncStatusText = el('sync-status-text');
+            const googleLoginBtn = el('google-login-btn');
+            const googleLogoutBtn = el('google-logout-btn');
+            const userProfileBox = el('user-profile-box');
+            const userAvatar = el('user-avatar');
+            const userNameEl = el('user-name');
+            const userEmailEl = el('user-email');
+
+            const toastEl = el('toast');
+            const toastIcon = el('toast-icon');
+            const toastMessage = el('toast-message');
+
+            // State
+            let conversations = [];
+            let activeConversationId = null;
+            let memories = [];
+            let pendingAttachments = [];
+            let currentCode = DEFAULT_HTML;
+            let currentLang = 'html';
+            let isGenerating = false;
+            let isSimulatingRun = false;
+            let toastTimer = null;
+            let cloudSyncReady = false;
+            let cloudHooks = null;
+            let isPreviewOpen = false;
+            let threeRenderer = null;
+            let threeScene = null;
+            let threeCamera = null;
+            let threeControls = null;
+            let threeCurrentObject = null;
+            let threeAnimStarted = false;
+
+            function refreshIcons() {
+                if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                    lucide.createIcons();
+                }
+            }
+
+            function getApiKey() {
+                return (localStorage.getItem(STORAGE_API_KEY) || '').trim();
+            }
+
+            function setPreviewOpen(open) {
+                isPreviewOpen = Boolean(open);
+                rightWorkspacePanel.classList.toggle('hidden', !isPreviewOpen);
+                rightWorkspacePanel.classList.toggle('flex', isPreviewOpen);
+                reopenPreviewBtn.classList.toggle('hidden', isPreviewOpen);
+                reopenPreviewBtn.classList.toggle('inline-flex', !isPreviewOpen);
+                if (isPreviewOpen && !pane3d.classList.contains('hidden')) {
+                    setTimeout(resizeThree, 60);
+                }
+            }
+
+            function showToast(msg, isError) {
+                if (toastTimer) clearTimeout(toastTimer);
+                toastMessage.textContent = String(msg || '');
+                toastIcon.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle-2');
+                toastIcon.className = isError ? 'w-4 h-4 text-rose-400' : 'w-4 h-4 text-emerald-400';
+                toastEl.classList.remove('hidden');
+                refreshIcons();
+                toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+            }
+
+            function withCooldown(button, ms, fn) {
+                if (!button || button.dataset.cooling === '1') return;
+                button.dataset.cooling = '1';
+                button.disabled = true;
+                try {
+                    const res = fn();
+                    if (res && typeof res.finally === 'function') {
+                        res.finally(() => setTimeout(() => {
+                            button.dataset.cooling = '0';
+                            button.disabled = false;
+                        }, ms));
+                        return;
+                    }
+                } catch (err) {
+                    console.error(err);
+                }
+                setTimeout(() => {
+                    button.dataset.cooling = '0';
+                    button.disabled = false;
+                }, ms);
+            }
+
+            function getFilenameForLang(lang) {
+                const key = String(lang || 'text').toLowerCase();
+                return LANG_EXT_MAP[key] || ('code.' + key.replace(/[^a-z0-9]/g, '') || 'output.txt');
+            }
+
+            function copyTextSafe(text) {
+                const ta = document.createElement('textarea');
+                ta.value = String(text || '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('已複製到剪貼簿');
+                } catch (e) {
+                    showToast('複製失敗', true);
+                } finally {
+                    document.body.removeChild(ta);
+                }
+            }
+
+            function downloadCodeFile(code, lang) {
+                const filename = getFilenameForLang(lang);
+                const blob = new Blob([String(code || '')], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('已下載 ' + filename);
+            }
+
+            // Safe inline rich text renderer (supports **bold** and `code` without raw innerHTML)
+            function appendRichText(container, line) {
+                const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+                const parts = String(line || '').split(tokenRegex);
+                parts.forEach((part) => {
+                    if (!part) return;
+                    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+                        const strong = document.createElement('strong');
+                        strong.className = 'font-semibold';
+                        strong.textContent = part.slice(2, -2);
+                        container.appendChild(strong);
+                    } else if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+                        const code = document.createElement('code');
+                        code.className = 'px-1 py-0.5 rounded bg-slate-200/80 text-indigo-700 font-mono text-[11px]';
+                        code.textContent = part.slice(1, -1);
+                        container.appendChild(code);
+                    } else {
+                        container.appendChild(document.createTextNode(part));
+                    }
+                });
+            }
+
+            function renderFormattedText(container, rawText) {
+                const lines = String(rawText || '').split('\n');
+                lines.forEach((line) => {
+                    const trimmed = line.trim();
+                    if (!trimmed) {
+                        const spacer = document.createElement('div');
+                        spacer.className = 'h-1.5';
+                        container.appendChild(spacer);
+                        return;
+                    }
+                    const p = document.createElement('p');
+                    p.className = 'leading-relaxed break-words';
+                    if (/^[-*]\s+/.test(trimmed)) {
+                        p.className = 'leading-relaxed break-words pl-3';
+                        p.appendChild(document.createTextNode('• '));
+                        appendRichText(p, trimmed.replace(/^[-*]\s+/, ''));
+                    } else {
+                        appendRichText(p, line);
+                    }
+                    container.appendChild(p);
+                });
+            }
+
+            // Safely parse Gemini response into clean chat text + extracted code blocks
+            function parseModelResponse(rawText) {
+                const textStr = String(rawText || '');
+                const codeBlocks = [];
+                const fenceRegex = /```(\w+)?\s*([\s\S]*?)```/g;
+                const cleaned = textStr.replace(fenceRegex, (match, lang, code) => {
+                    const cleanCode = String(code || '').trim();
+                    const cleanLang = String(lang || 'text').toLowerCase();
+                    if (cleanCode) {
+                        codeBlocks.push({ lang: cleanLang, code: cleanCode });
+                    }
+                    return '';
+                });
+                return {
+                    text: cleaned.replace(/\n{3,}/g, '\n\n').trim(),
+                    codeBlocks: codeBlocks
+                };
+            }
+
+            // Persistence
+            function saveConversations() {
+                try {
+                    localStorage.setItem(STORAGE_CONV_KEY, JSON.stringify({ conversations, activeConversationId }));
+                } catch (e) {
+                    console.warn('localStorage save failed', e);
+                }
+                if (cloudSyncReady && cloudHooks && cloudHooks.save) {
+                    cloudHooks.save({ conversations, activeConversationId, memories });
+                }
+            }
+
+            function loadConversations() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_CONV_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed.conversations) && parsed.conversations.length > 0) {
+                            conversations = parsed.conversations;
+                            activeConversationId = parsed.activeConversationId || conversations[0].id;
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('localStorage load failed', e);
+                }
+                createNewConversation(false);
+            }
+
+            function saveMemories() {
+                try {
+                    localStorage.setItem(STORAGE_MEM_KEY, JSON.stringify(memories));
+                } catch (e) {
+                    console.warn('memory save failed', e);
+                }
+                if (cloudSyncReady && cloudHooks && cloudHooks.save) {
+                    cloudHooks.save({ conversations, activeConversationId, memories });
+                }
+            }
+
+            function loadMemories() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_MEM_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) {
+                            memories = parsed;
+                        }
+                    }
+                } catch (e) {
+                    memories = [];
+                }
+            }
+
+            function getActiveConversation() {
+                return conversations.find((c) => c.id === activeConversationId) || conversations[0];
+            }
+
+            function createNewConversation(shouldSave) {
+                const id = 'conv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                conversations.unshift({
+                    id: id,
+                    title: '新對話',
+                    updatedAt: Date.now(),
+                    latestCode: DEFAULT_HTML,
+                    latestLang: 'html',
+                    messages: [{ ...WELCOME_MESSAGE, timestamp: Date.now() }]
+                });
+                activeConversationId = id;
+                if (shouldSave) saveConversations();
+                renderAll();
+                showToast('已建立新對話');
+            }
+
+            function deleteConversation(id) {
+                conversations = conversations.filter((c) => c.id !== id);
+                if (conversations.length === 0) {
+                    createNewConversation(true);
+                    return;
+                }
+                if (activeConversationId === id) activeConversationId = conversations[0].id;
+                saveConversations();
+                renderAll();
+                showToast('已刪除對話紀錄');
+            }
+
+            function switchConversation(id) {
+                activeConversationId = id;
+                saveConversations();
+                renderAll();
+            }
+
+            function addMemoryItem(text) {
+                const clean = String(text || '').trim();
+                if (!clean) return;
+                if (memories.includes(clean)) {
+                    showToast('此記憶已存在');
+                    return;
+                }
+                memories.unshift(clean);
+                saveMemories();
+                renderMemoryList();
+                showToast('已加入學習記憶庫');
+            }
+
+            function renderMemoryList() {
+                memoryList.innerHTML = '';
+                if (memories.length === 0) {
+                    const empty = document.createElement('p');
+                    empty.className = 'text-xs text-slate-400 text-center py-6';
+                    empty.textContent = '尚無記憶條目';
+                    memoryList.appendChild(empty);
+                    return;
+                }
+                memories.forEach((mem, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'group flex items-start justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700';
+
+                    const span = document.createElement('span');
+                    span.className = 'flex-1 leading-relaxed break-words';
+                    span.textContent = mem;
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.title = '刪除記憶';
+                    delBtn.className = 'text-slate-400 hover:text-rose-600 p-0.5 shrink-0';
+                    delBtn.innerHTML = '<i data-lucide="x" class="w-3.5 h-3.5"></i>';
+                    delBtn.addEventListener('click', () => {
+                        memories.splice(idx, 1);
+                        saveMemories();
+                        renderMemoryList();
+                    });
+
+                    card.append(span, delBtn);
+                    memoryList.appendChild(card);
+                });
+                refreshIcons();
+            }
+
+            function renderHistoryList() {
+                historyList.innerHTML = '';
+                conversations.forEach((conv) => {
+                    const isActive = conv.id === activeConversationId;
+                    const row = document.createElement('div');
+                    row.className = 'group flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl cursor-pointer text-xs transition-all ' + (
+                        isActive
+                            ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-medium'
+                            : 'text-slate-600 hover:bg-slate-100 border border-transparent'
+                    );
+
+                    const titleEl = document.createElement('span');
+                    titleEl.className = 'truncate flex-1';
+                    titleEl.textContent = conv.title || '新對話';
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.title = '刪除對話';
+                    delBtn.className = 'opacity-60 hover:opacity-100 text-slate-400 hover:text-rose-600 p-0.5 shrink-0';
+                    delBtn.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>';
+                    delBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        deleteConversation(conv.id);
+                    });
+
+                    row.append(titleEl, delBtn);
+                    row.addEventListener('click', () => switchConversation(conv.id));
+                    historyList.appendChild(row);
+                });
+                refreshIcons();
+            }
+
+            function buildCollapsibleCodeCard(block) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'mt-2 rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm';
+
+                const header = document.createElement('div');
+                header.className = 'px-3 py-2 bg-slate-100/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2';
+
+                const left = document.createElement('div');
+                left.className = 'flex items-center gap-2';
+                const badge = document.createElement('span');
+                badge.className = 'px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-mono text-[10px] font-semibold uppercase';
+                badge.textContent = block.lang || 'text';
+                const label = document.createElement('span');
+                label.className = 'text-[11px] text-slate-600';
+                label.textContent = getFilenameForLang(block.lang);
+                left.append(badge, label);
+
+                const actions = document.createElement('div');
+                actions.className = 'flex items-center gap-1';
+
+                const toggleBtn = document.createElement('button');
+                toggleBtn.type = 'button';
+                toggleBtn.className = 'px-2 py-0.5 rounded-lg text-[11px] bg-white hover:bg-slate-50 text-slate-600 border border-slate-200';
+                toggleBtn.textContent = '展開';
+
+                const loadBtn = document.createElement('button');
+                loadBtn.type = 'button';
+                loadBtn.className = 'px-2 py-0.5 rounded-lg text-[11px] bg-indigo-600 hover:bg-indigo-700 text-white font-medium';
+                loadBtn.textContent = '載入預覽';
+                loadBtn.addEventListener('click', () => {
+                    updateOutput(block.code, block.lang);
+                    setPreviewOpen(true);
+                    switchRightTab('preview');
+                    showToast('已載入 ' + String(block.lang || 'text').toUpperCase() + ' 到右側預覽');
+                });
+
+                const copyBtn = document.createElement('button');
+                copyBtn.type = 'button';
+                copyBtn.className = 'px-2 py-0.5 rounded-lg text-[11px] bg-white hover:bg-slate-50 text-slate-600 border border-slate-200';
+                copyBtn.textContent = '複製';
+                copyBtn.addEventListener('click', () => withCooldown(copyBtn, 500, () => copyTextSafe(block.code)));
+
+                const dlBtn = document.createElement('button');
+                dlBtn.type = 'button';
+                dlBtn.className = 'px-2 py-0.5 rounded-lg text-[11px] bg-white hover:bg-slate-50 text-slate-600 border border-slate-200';
+                dlBtn.textContent = '下載';
+                dlBtn.addEventListener('click', () => withCooldown(dlBtn, 600, () => downloadCodeFile(block.code, block.lang)));
+
+                actions.append(toggleBtn, loadBtn, copyBtn, dlBtn);
+                header.append(left, actions);
+
+                const codeBox = document.createElement('pre');
+                codeBox.className = 'hidden p-3 bg-slate-900 text-slate-100 font-mono text-[11px] leading-relaxed overflow-x-auto max-h-64';
+                codeBox.textContent = block.code;
+
+                toggleBtn.addEventListener('click', () => {
+                    const isHidden = codeBox.classList.toggle('hidden');
+                    toggleBtn.textContent = isHidden ? '展開' : '收合';
+                });
+
+                wrapper.append(header, codeBox);
+                return wrapper;
+            }
+
+            function renderMessages() {
+                const conv = getActiveConversation();
+                chatMessages.innerHTML = '';
+                if (!conv) return;
+
+                conv.messages.forEach((msg) => {
+                    const isUser = msg.role === 'user';
+                    const row = document.createElement('div');
+                    row.className = 'flex ' + (isUser ? 'justify-end' : 'justify-start');
+
+                    const bubble = document.createElement('div');
+                    bubble.className = isUser
+                        ? 'max-w-[88%] rounded-2xl rounded-tr-sm bg-indigo-600 text-white px-3.5 py-2.5 text-sm shadow-sm space-y-1.5'
+                        : 'max-w-[92%] rounded-2xl rounded-tl-sm bg-white text-slate-800 border border-slate-200 px-3.5 py-2.5 text-sm shadow-sm space-y-2';
+
+                    if (msg.text) {
+                        const textWrap = document.createElement('div');
+                        renderFormattedText(textWrap, msg.text);
+                        bubble.appendChild(textWrap);
+                    }
+
+                    // Collapsible code cards
+                    if (Array.isArray(msg.codeBlocks) && msg.codeBlocks.length > 0) {
+                        msg.codeBlocks.forEach((block) => bubble.appendChild(buildCollapsibleCodeCard(block)));
+                    }
+
+                    // Google Search Grounding Sources
+                    if (Array.isArray(msg.sources) && msg.sources.length > 0) {
+                        const srcBox = document.createElement('div');
+                        srcBox.className = 'pt-2 border-t border-slate-100 flex flex-wrap gap-1.5';
+                        msg.sources.forEach((src) => {
+                            const link = document.createElement('a');
+                            link.href = src.uri;
+                            link.target = '_blank';
+                            link.rel = 'noopener noreferrer';
+                            link.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] border border-indigo-200/60 transition-all';
+                            link.textContent = src.title || src.uri;
+                            srcBox.appendChild(link);
+                        });
+                        bubble.appendChild(srcBox);
+                    }
+
+                    // Save to memory action for model messages
+                    if (!isUser && msg.text) {
+                        const footer = document.createElement('div');
+                        footer.className = 'pt-1 flex justify-end';
+                        const memBtn = document.createElement('button');
+                        memBtn.type = 'button';
+                        memBtn.className = 'text-[10px] text-slate-400 hover:text-indigo-600 transition-all';
+                        memBtn.textContent = '存成記憶';
+                        memBtn.addEventListener('click', () => withCooldown(memBtn, 500, () => addMemoryItem(msg.text.slice(0, 120))));
+                        footer.appendChild(memBtn);
+                        bubble.appendChild(footer);
+                    }
+
+                    row.appendChild(bubble);
+                    chatMessages.appendChild(row);
+                });
+
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            function renderAll() {
+                renderHistoryList();
+                renderMessages();
+                const conv = getActiveConversation();
+                if (conv) {
+                    updateOutput(conv.latestCode || DEFAULT_HTML, conv.latestLang || 'html');
+                }
+            }
+
+            // Attachments
+            function renderPendingAttachments() {
+                pendingAttachmentsEl.innerHTML = '';
+                if (pendingAttachments.length === 0) {
+                    pendingAttachmentsEl.classList.add('hidden');
+                    return;
+                }
+                pendingAttachmentsEl.classList.remove('hidden');
+                pendingAttachments.forEach((att, idx) => {
+                    const badge = document.createElement('div');
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] text-slate-700';
+
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'max-w-[140px] truncate';
+                    nameEl.textContent = att.name;
+
+                    const rmBtn = document.createElement('button');
+                    rmBtn.type = 'button';
+                    rmBtn.className = 'text-slate-400 hover:text-rose-600';
+                    rmBtn.innerHTML = '<i data-lucide="x" class="w-3 h-3"></i>';
+                    rmBtn.addEventListener('click', () => {
+                        pendingAttachments.splice(idx, 1);
+                        renderPendingAttachments();
+                    });
+
+                    badge.append(nameEl, rmBtn);
+                    pendingAttachmentsEl.appendChild(badge);
+                });
+                refreshIcons();
+            }
+
+            async function processUploadedFiles(fileList) {
+                const files = Array.from(fileList || []);
+                for (const file of files) {
+                    const ext = (file.name.split('.').pop() || '').toLowerCase();
+                    if (file.type.startsWith('image/') || IMAGE_EXTS.includes(ext)) {
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            const dataUrl = String(reader.result || '');
+                            const base64 = dataUrl.split(',')[1] || '';
+                            pendingAttachments.push({
+                                kind: 'image',
+                                name: file.name,
+                                mimeType: file.type || 'image/png',
+                                data: base64
+                            });
+                            renderPendingAttachments();
+                            showToast('已附加圖片：' + file.name);
+                        };
+                        reader.readAsDataURL(file);
+                    } else if (MODEL_3D_EXTS.includes(ext)) {
+                        try {
+                            const info = await load3DFileIntoViewer(file);
+                            pendingAttachments.push({
+                                kind: '3d',
+                                name: file.name,
+                                modelInfo: info
+                            });
+                            renderPendingAttachments();
+                            setPreviewOpen(true);
+                            switchRightTab('3d');
+                            showToast('已載入 3D 模型：' + file.name);
+                        } catch (err) {
+                            console.error('3D load error', err);
+                            showToast('3D 模型載入失敗：' + file.name, true);
+                        }
+                    } else {
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            pendingAttachments.push({
+                                kind: 'text',
+                                name: file.name,
+                                content: String(reader.result || '').slice(0, 16000)
+                            });
+                            renderPendingAttachments();
+                            showToast('已附加檔案：' + file.name);
+                        };
+                        reader.readAsText(file);
+                    }
+                }
+            }
+
+            // Three.js 3D Viewer
+            function initThreeIfNeeded() {
+                if (threeRenderer || typeof THREE === 'undefined') return;
+                const w = threeContainer.clientWidth || 400;
+                const h = threeContainer.clientHeight || 300;
+                threeScene = new THREE.Scene();
+                threeScene.background = new THREE.Color(0xf1f5f9);
+                threeCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
+                threeCamera.position.set(4, 3, 5);
+
+                threeRenderer = new THREE.WebGLRenderer({ antialias: true });
+                threeRenderer.setSize(w, h);
+                threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                threeContainer.appendChild(threeRenderer.domElement);
+
+                const hemi = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.1);
+                threeScene.add(hemi);
+                const dir = new THREE.DirectionalLight(0xffffff, 0.8);
+                dir.position.set(5, 10, 7);
+                threeScene.add(dir);
+
+                const grid = new THREE.GridHelper(10, 10, 0xcbd5e1, 0xe2e8f0);
+                threeScene.add(grid);
+
+                if (THREE.OrbitControls) {
+                    threeControls = new THREE.OrbitControls(threeCamera, threeRenderer.domElement);
+                    threeControls.enableDamping = true;
+                }
+
+                window.addEventListener('resize', resizeThree);
+                if (!threeAnimStarted) {
+                    threeAnimStarted = true;
+                    const animate = () => {
+                        requestAnimationFrame(animate);
+                        if (threeControls) threeControls.update();
+                        if (threeRenderer && threeScene && threeCamera) {
+                            threeRenderer.render(threeScene, threeCamera);
+                        }
+                    };
+                    animate();
+                }
+            }
+
+            function resizeThree() {
+                if (!threeRenderer || !threeCamera) return;
+                const w = threeContainer.clientWidth;
+                const h = threeContainer.clientHeight;
+                if (w > 0 && h > 0) {
+                    threeCamera.aspect = w / h;
+                    threeCamera.updateProjectionMatrix();
+                    threeRenderer.setSize(w, h);
+                }
+            }
+
+            function load3DFileIntoViewer(file) {
+                return new Promise((resolve, reject) => {
+                    initThreeIfNeeded();
+                    const ext = (file.name.split('.').pop() || '').toLowerCase();
+                    const url = URL.createObjectURL(file);
+
+                    const onObjectLoaded = (obj) => {
+                        URL.revokeObjectURL(url);
+                        if (threeCurrentObject) threeScene.remove(threeCurrentObject);
+                        threeCurrentObject = obj;
+
+                        // Normalize & center
+                        const box = new THREE.Box3().setFromObject(obj);
+                        const size = new THREE.Vector3();
+                        const center = new THREE.Vector3();
+                        box.getSize(size);
+                        box.getCenter(center);
+                        const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+                        const scale = 3.0 / maxDim;
+                        obj.scale.setScalar(scale);
+                        obj.position.sub(center.multiplyScalar(scale));
+                        threeScene.add(obj);
+
+                        let vertices = 0;
+                        let triangles = 0;
+                        obj.traverse((child) => {
+                            if (child.isMesh && child.geometry) {
+                                const pos = child.geometry.attributes.position;
+                                if (pos) vertices += pos.count;
+                                if (child.geometry.index) {
+                                    triangles += child.geometry.index.count / 3;
+                                } else if (pos) {
+                                    triangles += pos.count / 3;
+                                }
+                            }
+                        });
+
+                        const info = {
+                            vertices: Math.round(vertices),
+                            triangles: Math.round(triangles),
+                            size: size.x.toFixed(2) + ' × ' + size.y.toFixed(2) + ' × ' + size.z.toFixed(2)
+                        };
+                        threeInfoStats.textContent = file.name + ' ｜ 頂點: ' + info.vertices + ' ｜ 面數: ' + info.triangles + ' ｜ 尺寸: ' + info.size;
+                        resolve(info);
+                    };
+
+                    if (ext === 'obj' && THREE.OBJLoader) {
+                        new THREE.OBJLoader().load(url, onObjectLoaded, undefined, reject);
+                    } else if (ext === 'stl' && THREE.STLLoader) {
+                        new THREE.STLLoader().load(url, (geo) => {
+                            const mat = new THREE.MeshStandardMaterial({ color: 0x6366f1, roughness: 0.4, metalness: 0.2 });
+                            onObjectLoaded(new THREE.Mesh(geo, mat));
+                        }, undefined, reject);
+                    } else if ((ext === 'glb' || ext === 'gltf') && THREE.GLTFLoader) {
+                        new THREE.GLTFLoader().load(url, (gltf) => onObjectLoaded(gltf.scene), undefined, reject);
+                    } else {
+                        URL.revokeObjectURL(url);
+                        reject(new Error('不支援的 3D 格式或載入器未就緒'));
+                    }
+                });
+            }
+
+            // Universal Language Previewer
+            function updateOutput(code, lang) {
+                const cleanLang = String(lang || 'text').toLowerCase();
+                currentCode = String(code || '');
+                currentLang = cleanLang;
+                codeDisplay.textContent = currentCode;
+                currentLangBadge.textContent = cleanLang.toUpperCase();
+                downloadBtnLabel.textContent = '下載 ' + getFilenameForLang(cleanLang);
+
+                const isHtml = cleanLang === 'html' || cleanLang === 'htm';
+                const isSvg = cleanLang === 'svg' || cleanLang === 'xml';
+                const isMd = cleanLang === 'md' || cleanLang === 'markdown';
+
+                rwdControls.classList.toggle('hidden', !isHtml);
+                previewFrame.classList.toggle('hidden', !isHtml);
+                svgPreviewBox.classList.toggle('hidden', !isSvg);
+                markdownPreviewBox.classList.toggle('hidden', !isMd);
+                terminalPreviewBox.classList.toggle('hidden', isHtml || isSvg || isMd);
+
+                if (isHtml) {
+                    previewFrame.srcdoc = currentCode;
+                } else if (isSvg) {
+                    svgPreviewBox.innerHTML = '';
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(currentCode, 'image/svg+xml');
+                    const svgEl = doc.documentElement;
+                    if (svgEl && svgEl.nodeName.toLowerCase() === 'svg') {
+                        svgPreviewBox.appendChild(document.importNode(svgEl, true));
+                    } else {
+                        const pre = document.createElement('pre');
+                        pre.className = 'text-xs font-mono text-slate-700 whitespace-pre-wrap';
+                        pre.textContent = currentCode;
+                        svgPreviewBox.appendChild(pre);
+                    }
+                } else if (isMd) {
+                    renderMarkdownPreview(currentCode);
+                } else {
+                    terminalLangTag.textContent = cleanLang.toUpperCase();
+                    terminalOutput.className = 'flex-1 p-4 font-mono text-xs sm:text-sm leading-relaxed text-emerald-300 overflow-auto whitespace-pre-wrap break-words';
+                    terminalOutput.textContent = '已載入 ' + cleanLang.toUpperCase() + ' 程式碼，點擊右上角「執行預覽」查看輸出結果。';
+                }
+            }
+
+            function renderMarkdownPreview(md) {
+                markdownPreviewBox.innerHTML = '';
+                const lines = String(md || '').split('\n');
+                let inCode = false;
+                let codeBuf = [];
+                lines.forEach((line) => {
+                    if (line.trim().startsWith('```')) {
+                        if (inCode) {
+                            const pre = document.createElement('pre');
+                            pre.className = 'p-3 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs overflow-x-auto';
+                            pre.textContent = codeBuf.join('\n');
+                            markdownPreviewBox.appendChild(pre);
+                            codeBuf = [];
+                        }
+                        inCode = !inCode;
+                        return;
+                    }
+                    if (inCode) {
+                        codeBuf.push(line);
+                        return;
+                    }
+                    if (/^###\s+/.test(line)) {
+                        const h = document.createElement('h3');
+                        h.className = 'text-base font-bold text-slate-900 mt-3';
+                        h.textContent = line.replace(/^###\s+/, '');
+                        markdownPreviewBox.appendChild(h);
+                    } else if (/^##\s+/.test(line)) {
+                        const h = document.createElement('h2');
+                        h.className = 'text-lg font-bold text-slate-900 border-b border-slate-200 pb-1 mt-4';
+                        h.textContent = line.replace(/^##\s+/, '');
+                        markdownPreviewBox.appendChild(h);
+                    } else if (/^#\s+/.test(line)) {
+                        const h = document.createElement('h1');
+                        h.className = 'text-2xl font-bold text-slate-900 mt-2';
+                        h.textContent = line.replace(/^#\s+/, '');
+                        markdownPreviewBox.appendChild(h);
+                    } else if (/^[-*]\s+/.test(line)) {
+                        const d = document.createElement('div');
+                        d.className = 'pl-4 text-sm text-slate-700';
+                        d.textContent = '• ' + line.replace(/^[-*]\s+/, '');
+                        markdownPreviewBox.appendChild(d);
+                    } else if (line.trim()) {
+                        const p = document.createElement('p');
+                        p.className = 'text-sm text-slate-700 leading-relaxed';
+                        appendRichText(p, line);
+                        markdownPreviewBox.appendChild(p);
+                    }
+                });
+            }
+
+            async function runUniversalPreview() {
+                if (isSimulatingRun || !currentCode.trim()) return;
+                const lang = (currentLang || 'text').toLowerCase();
+                const stdinVal = terminalStdin.value || '';
+
+                if (lang === 'js' || lang === 'javascript' || lang === 'mjs') {
+                    const logs = [];
+                    const origLog = console.log;
+                    const origWarn = console.warn;
+                    const origErr = console.error;
+                    try {
+                        console.log = (...args) => logs.push(args.map((a) => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' '));
+                        console.warn = (...args) => logs.push('[WARN] ' + args.join(' '));
+                        console.error = (...args) => logs.push('[ERROR] ' + args.join(' '));
+                        new Function(currentCode)();
+                        terminalOutput.className = 'flex-1 p-4 font-mono text-xs sm:text-sm leading-relaxed text-emerald-300 overflow-auto whitespace-pre-wrap break-words';
+                        terminalOutput.textContent = logs.length > 0 ? logs.join('\n') : '✓ 執行完成（無 console 輸出）';
+                    } catch (err) {
+                        terminalOutput.className = 'flex-1 p-4 font-mono text-xs sm:text-sm leading-relaxed text-rose-400 overflow-auto whitespace-pre-wrap break-words';
+                        terminalOutput.textContent = '執行錯誤：' + err.message;
+                    } finally {
+                        console.log = origLog;
+                        console.warn = origWarn;
+                        console.error = origErr;
+                    }
+                    return;
+                }
+
+                isSimulatingRun = true;
+                runPreviewBtn.disabled = true;
+                runBtnIcon.setAttribute('data-lucide', 'loader-2');
+                runBtnIcon.classList.add('animate-spin-fast');
+                runBtnText.textContent = '執行中...';
+                refreshIcons();
+                terminalOutput.className = 'flex-1 p-4 font-mono text-xs sm:text-sm leading-relaxed text-slate-300 overflow-auto whitespace-pre-wrap break-words';
+                terminalOutput.textContent = '正在模擬執行 ' + lang.toUpperCase() + ' 程式碼...';
+
+                try {
+                    const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(getApiKey());
+                    const prompt = '請精準模擬以下 ' + lang + ' 程式碼的終端機執行輸出（stdout / 錯誤訊息 / SQL 查詢表格結果）。' +
+                        (stdinVal ? '\n標準輸入 (stdin)：\n' + stdinVal : '') +
+                        '\n\n請只輸出執行結果文字，不要加額外解釋或 markdown 圍欄。\n\n程式碼：\n' + currentCode;
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    const outText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '（無輸出）';
+                    terminalOutput.className = 'flex-1 p-4 font-mono text-xs sm:text-sm leading-relaxed text-emerald-300 overflow-auto whitespace-pre-wrap break-words';
+                    terminalOutput.textContent = outText.trim();
+                    showToast('模擬執行完成');
+                } catch (err) {
+                    terminalOutput.className = 'flex-1 p-4 font-mono text-xs sm:text-sm leading-relaxed text-rose-400 overflow-auto whitespace-pre-wrap break-words';
+                    terminalOutput.textContent = '模擬執行失敗：' + err.message;
+                    showToast('模擬執行失敗', true);
+                } finally {
+                    isSimulatingRun = false;
+                    runPreviewBtn.disabled = false;
+                    runBtnIcon.setAttribute('data-lucide', 'play');
+                    runBtnIcon.classList.remove('animate-spin-fast');
+                    runBtnText.textContent = '執行預覽';
+                    refreshIcons();
+                }
+            }
+
+            // Tab switching
+            function switchRightTab(tab) {
+                const isPreview = tab === 'preview';
+                const isCode = tab === 'code';
+                const is3d = tab === '3d';
+
+                panePreview.classList.toggle('hidden', !isPreview);
+                paneCode.classList.toggle('hidden', !isCode);
+                pane3d.classList.toggle('hidden', !is3d);
+
+                const activeCls = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/70 transition-all';
+                const idleCls = 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition-all';
+                rightTabPreview.className = isPreview ? activeCls : idleCls;
+                rightTabCode.className = isCode ? activeCls : idleCls;
+                rightTab3d.className = is3d ? activeCls : idleCls;
+
+                if (is3d) {
+                    initThreeIfNeeded();
+                    setTimeout(resizeThree, 50);
+                }
+            }
+
+            function setGeneratingState(busy) {
+                isGenerating = busy;
+                sendBtn.disabled = busy;
+                uploadBtn.disabled = busy;
+                document.querySelectorAll('.quick-chip').forEach((btn) => { btn.disabled = busy; });
+                if (busy) {
+                    sendBtnIcon.setAttribute('data-lucide', 'loader-2');
+                    sendBtnIcon.classList.add('animate-spin-fast');
+                    sendBtnText.textContent = '思考中';
+                } else {
+                    sendBtnIcon.setAttribute('data-lucide', 'send');
+                    sendBtnIcon.classList.remove('animate-spin-fast');
+                    sendBtnText.textContent = '發送';
+                }
+                refreshIcons();
+            }
+
+            // Send Message to Gemini API
+            async function sendMessage(overrideText) {
+                if (isGenerating) return;
+                const rawText = typeof overrideText === 'string' ? overrideText : chatInput.value;
+                const text = String(rawText || '').trim();
+                if (!text && pendingAttachments.length === 0) return;
+
+                // Auto-learn command: "記住：..."
+                const memMatch = text.match(/^(?:記住|remember)[:：]\s*(.+)$/i);
+                if (memMatch && memMatch[1]) {
+                    addMemoryItem(memMatch[1]);
+                }
+
+                const conv = getActiveConversation();
+                if (conv.messages.length <= 1 && conv.title === '新對話' && text) {
+                    conv.title = text.slice(0, 18);
+                }
+
+                const attachmentsCopy = [...pendingAttachments];
+                pendingAttachments = [];
+                renderPendingAttachments();
+                chatInput.value = '';
+
+                conv.messages.push({ role: 'user', text: text || '（已上傳附件）', codeBlocks: [], sources: [], timestamp: Date.now() });
+                saveConversations();
+                renderHistoryList();
+                renderMessages();
+
+                setGeneratingState(true);
+                try {
+                    const memoryContext = memories.length > 0
+                        ? '\n\n使用者偏好與記憶：\n' + memories.map((m, i) => (i + 1) + '. ' + m).join('\n')
+                        : '';
+                    const forceMode = forceCodeToggle.checked
+                        ? '\n務必以 Markdown 程式碼區塊（```語言 ... ```）輸出完整可執行程式碼。'
+                        : '\n一般聊天時請簡潔用繁體中文回覆，除非使用者明確要求寫程式才輸出 ```語言 ... ``` 程式碼區塊。';
+
+                    const systemInstruction = '你是 York AI，一位精通 HTML、CSS、JavaScript、Python、C++、Java、Go、Rust、SQL、SVG、Markdown 等所有程式語言的繁體中文開發助手。' + forceMode + memoryContext;
+
+                    const parts = [];
+                    if (text) parts.push({ text: text });
+                    attachmentsCopy.forEach((att) => {
+                        if (att.kind === 'image') {
+                            parts.push({ inlineData: { mimeType: att.mimeType, data: att.data } });
+                        } else if (att.kind === 'text') {
+                            parts.push({ text: '\n\n[附加檔案 ' + att.name + ']\n' + att.content });
+                        } else if (att.kind === '3d') {
+                            parts.push({ text: '\n\n[附加 3D 模型 ' + att.name + '] 頂點數:' + att.modelInfo.vertices + ', 面數:' + att.modelInfo.triangles + ', 尺寸:' + att.modelInfo.size });
+                        }
+                    });
+
+                    // Build multi-turn conversation history so York AI stays coherent with prior messages
+                    const historyTurns = conv.messages.slice(-11, -1).map((m) => ({
+                        role: m.role === 'user' ? 'user' : 'model',
+                        parts: [{ text: m.text || '（程式碼回覆）' }]
+                    }));
+                    historyTurns.push({ role: 'user', parts: parts });
+
+                    const payload = {
+                        contents: historyTurns,
+                        systemInstruction: { parts: [{ text: systemInstruction }] }
+                    };
+                    if (searchGroundingToggle.checked) {
+                        payload.tools = [{ google_search: {} }];
+                    }
+
+                    const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(getApiKey());
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    const candidate = data?.candidates?.[0];
+                    const modelRaw = candidate?.content?.parts?.[0]?.text || '抱歉，目前無法產生回覆。';
+
+                    const parsed = parseModelResponse(modelRaw);
+                    let sources = [];
+                    const chunks = candidate?.groundingMetadata?.groundingAttributions || [];
+                    if (Array.isArray(chunks)) {
+                        sources = chunks
+                            .map((a) => ({ uri: a?.web?.uri, title: a?.web?.title }))
+                            .filter((s) => s.uri && s.title);
+                    }
+
+                    conv.messages.push({
+                        role: 'model',
+                        text: parsed.text || (parsed.codeBlocks.length > 0 ? '已為您生成程式碼，點擊卡片上的「載入預覽」或展開檢視。' : ''),
+                        codeBlocks: parsed.codeBlocks,
+                        sources: sources,
+                        timestamp: Date.now()
+                    });
+
+                    if (parsed.codeBlocks.length > 0) {
+                        const lastBlock = parsed.codeBlocks[parsed.codeBlocks.length - 1];
+                        conv.latestCode = lastBlock.code;
+                        conv.latestLang = lastBlock.lang;
+                        updateOutput(lastBlock.code, lastBlock.lang);
+                        setPreviewOpen(true);
+                        switchRightTab('preview');
+                    }
+
+                    conv.updatedAt = Date.now();
+                    saveConversations();
+                    renderMessages();
+                } catch (err) {
+                    console.error(err);
+                    conv.messages.push({
+                        role: 'model',
+                        text: '連線發生錯誤：' + err.message + '。請稍後再試。',
+                        codeBlocks: [],
+                        sources: [],
+                        timestamp: Date.now()
+                    });
+                    renderMessages();
+                    showToast('API 呼叫失敗', true);
+                } finally {
+                    setGeneratingState(false);
+                }
+            }
+
+            // Event Listeners
+            toggleSidebarBtn.addEventListener('click', () => sidebar.classList.toggle('hidden'));
+            tabBtnHistory.addEventListener('click', () => {
+                sidebarPaneHistory.classList.remove('hidden');
+                sidebarPaneMemory.classList.add('hidden');
+                tabBtnHistory.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white text-indigo-600 shadow-sm border border-slate-200 transition-all';
+                tabBtnMemory.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition-all';
+            });
+            tabBtnMemory.addEventListener('click', () => {
+                sidebarPaneMemory.classList.remove('hidden');
+                sidebarPaneHistory.classList.add('hidden');
+                tabBtnMemory.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white text-indigo-600 shadow-sm border border-slate-200 transition-all';
+                tabBtnHistory.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition-all';
+            });
+
+            addMemoryBtn.addEventListener('click', () => {
+                if (memoryInput.value.trim()) {
+                    addMemoryItem(memoryInput.value);
+                    memoryInput.value = '';
+                }
+            });
+            memoryInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addMemoryBtn.click();
+                }
+            });
+
+            headerNewChatBtn.addEventListener('click', () => withCooldown(headerNewChatBtn, 500, () => createNewConversation(true)));
+            sidebarNewChatBtn.addEventListener('click', () => withCooldown(sidebarNewChatBtn, 500, () => createNewConversation(true)));
+
+            sendBtn.addEventListener('click', () => sendMessage());
+            chatInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            document.querySelectorAll('.quick-chip').forEach((chip) => {
+                chip.addEventListener('click', () => sendMessage(chip.getAttribute('data-prompt')));
+            });
+
+            uploadBtn.addEventListener('click', () => fileUploadInput.click());
+            fileUploadInput.addEventListener('change', (e) => {
+                processUploadedFiles(e.target.files);
+                fileUploadInput.value = '';
+            });
+
+            ['dragenter', 'dragover'].forEach((evtName) => {
+                chatDropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropOverlay.classList.remove('hidden');
+                });
+            });
+            ['dragleave', 'drop'].forEach((evtName) => {
+                chatDropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (evtName === 'drop' || !chatDropZone.contains(e.relatedTarget)) {
+                        dropOverlay.classList.add('hidden');
+                    }
+                });
+            });
+            chatDropZone.addEventListener('drop', (e) => {
+                if (e.dataTransfer?.files?.length) processUploadedFiles(e.dataTransfer.files);
+            });
+
+            rightTabPreview.addEventListener('click', () => switchRightTab('preview'));
+            rightTabCode.addEventListener('click', () => switchRightTab('code'));
+            rightTab3d.addEventListener('click', () => switchRightTab('3d'));
+            closePreviewBtn.addEventListener('click', () => setPreviewOpen(false));
+            reopenPreviewBtn.addEventListener('click', () => setPreviewOpen(true));
+
+            googleServicesBtn.addEventListener('click', () => {
+                geminiApiKeyInput.value = getApiKey();
+                googleServicesModal.classList.remove('hidden');
+            });
+            closeServicesModalBtn.addEventListener('click', () => googleServicesModal.classList.add('hidden'));
+            googleServicesModal.addEventListener('click', (e) => {
+                if (e.target === googleServicesModal) googleServicesModal.classList.add('hidden');
+            });
+            saveApiKeyBtn.addEventListener('click', () => {
+                localStorage.setItem(STORAGE_API_KEY, geminiApiKeyInput.value.trim());
+                googleServicesModal.classList.add('hidden');
+                showToast('已儲存 Gemini API 設定');
+            });
+
+            rwdDesktopBtn.addEventListener('click', () => {
+                previewFrame.style.width = '100%';
+                rwdDesktopBtn.className = 'px-2 py-0.5 rounded-md text-[11px] bg-white text-indigo-600 shadow-sm';
+                rwdMobileBtn.className = 'px-2 py-0.5 rounded-md text-[11px] text-slate-500 hover:text-slate-800';
+            });
+            rwdMobileBtn.addEventListener('click', () => {
+                previewFrame.style.width = '390px';
+                rwdMobileBtn.className = 'px-2 py-0.5 rounded-md text-[11px] bg-white text-indigo-600 shadow-sm';
+                rwdDesktopBtn.className = 'px-2 py-0.5 rounded-md text-[11px] text-slate-500 hover:text-slate-800';
+            });
+
+            copyCodeBtn.addEventListener('click', () => withCooldown(copyCodeBtn, 500, () => copyTextSafe(currentCode)));
+            downloadCodeBtn.addEventListener('click', () => withCooldown(downloadCodeBtn, 600, () => downloadCodeFile(currentCode, currentLang)));
+            runPreviewBtn.addEventListener('click', () => withCooldown(runPreviewBtn, 700, runUniversalPreview));
+            clearTerminalBtn.addEventListener('click', () => { terminalOutput.textContent = '終端機已清除。'; });
+
+            threeResetBtn.addEventListener('click', () => {
+                if (threeCamera && threeControls) {
+                    threeCamera.position.set(4, 3, 5);
+                    threeControls.target.set(0, 0, 0);
+                    threeControls.update();
+                }
+            });
+
+            // Cloud Bridge for Firebase Auth + Firestore module
+            window.YorkCloudBridge = {
+                setAuthUser(user, hooks) {
+                    cloudHooks = hooks;
+                    if (user) {
+                        googleLoginBtn.classList.add('hidden');
+                        userProfileBox.classList.remove('hidden');
+                        userAvatar.src = user.photoURL || 'https://placehold.co/32x32/e0e7ff/4f46e5?text=U';
+                        userNameEl.textContent = user.displayName || 'Google 使用者';
+                        userEmailEl.textContent = user.email || '已同步雲端';
+                        syncStatusText.textContent = '已同步雲端';
+                        syncStatusBadge.querySelector('span').className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+                        cloudSyncReady = true;
+                        showToast('歡迎回來，' + (user.displayName || '使用者'));
+                    } else {
+                        googleLoginBtn.classList.remove('hidden');
+                        userProfileBox.classList.add('hidden');
+                        syncStatusText.textContent = '本機儲存';
+                        syncStatusBadge.querySelector('span').className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+                        cloudSyncReady = false;
+                    }
+                    refreshIcons();
+                },
+                applyCloudData(data) {
+                    if (!data) return;
+                    if (Array.isArray(data.conversations) && data.conversations.length > 0) {
+                        conversations = data.conversations;
+                        activeConversationId = data.activeConversationId || conversations[0].id;
+                    }
+                    if (Array.isArray(data.memories)) {
+                        memories = data.memories;
+                    }
+                    renderMemoryList();
+                    renderAll();
+                },
+                getLocalSnapshot() {
+                    return { conversations, activeConversationId, memories };
+                },
+                notify(msg, isErr) {
+                    showToast(msg, isErr);
+                }
+            };
+
+            googleLoginBtn.addEventListener('click', () => withCooldown(googleLoginBtn, 800, () => {
+                if (cloudHooks && cloudHooks.signIn) {
+                    cloudHooks.signIn();
+                } else {
+                    showToast('目前環境未提供 Firebase 設定，已使用本機儲存模式', true);
+                }
+            }));
+
+            googleLogoutBtn.addEventListener('click', () => withCooldown(googleLogoutBtn, 600, () => {
+                if (cloudHooks && cloudHooks.signOut) cloudHooks.signOut();
+            }));
+
+            // Boot
+            loadMemories();
+            renderMemoryList();
+            loadConversations();
+            renderAll();
+            setPreviewOpen(false);
+            refreshIcons();
+        })();
+    </script>
+
+    <!-- Firebase Google Authentication & Firestore Cloud Sync -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const bridge = window.YorkCloudBridge;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'york-ai-default';
+
+        try {
+            if (typeof __firebase_config === 'undefined') {
+                throw new Error('No Firebase config');
+            }
+            const firebaseConfig = JSON.parse(__firebase_config);
+            const app = initializeApp(firebaseConfig);
+            const auth = getAuth(app);
+            const db = getFirestore(app);
+            const provider = new GoogleAuthProvider();
+            let activeUser = null;
+
+            const hooks = {
+                async signIn() {
+                    try {
+                        await signInWithPopup(auth, provider);
+                    } catch (err) {
+                        bridge.notify('Google 登入已取消或失敗', true);
+                    }
+                },
+                async signOut() {
+                    try {
+                        await signOut(auth);
+                        bridge.notify('已登出 Google 帳號');
+                    } catch (err) {
+                        console.error(err);
+                    }
+                },
+                async save(payload) {
+                    if (!activeUser) return;
+                    try {
+                        const ref = doc(db, 'artifacts', appId, 'users', activeUser.uid, 'york_state', 'main');
+                        await setDoc(ref, {
+                            conversationsJson: JSON.stringify(payload.conversations || []),
+                            activeConversationId: payload.activeConversationId || null,
+                            memoriesJson: JSON.stringify(payload.memories || []),
+                            updatedAt: Date.now()
+                        });
+                    } catch (err) {
+                        console.warn('Cloud save failed', err);
+                    }
+                }
+            };
+
+            bridge.setAuthUser(null, hooks);
+
+            onAuthStateChanged(auth, async (user) => {
+                activeUser = user || null;
+                bridge.setAuthUser(activeUser, hooks);
+                if (activeUser) {
+                    try {
+                        const ref = doc(db, 'artifacts', appId, 'users', activeUser.uid, 'york_state', 'main');
+                        const snap = await getDoc(ref);
+                        if (snap.exists()) {
+                            const d = snap.data();
+                            bridge.applyCloudData({
+                                conversations: d.conversationsJson ? JSON.parse(d.conversationsJson) : null,
+                                activeConversationId: d.activeConversationId || null,
+                                memories: d.memoriesJson ? JSON.parse(d.memoriesJson) : null
+                            });
+                            bridge.notify('已從雲端載入對話與記憶庫');
+                        } else {
+                            await hooks.save(bridge.getLocalSnapshot());
+                        }
+                    } catch (err) {
+                        console.warn('Cloud load failed', err);
+                    }
+                }
+            });
+        } catch (err) {
+            console.info('Firebase 未設定，使用本機 localStorage 模式');
+        }
+    </script>
+</body>
+</html>
